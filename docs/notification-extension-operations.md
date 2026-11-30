@@ -33,8 +33,11 @@
 この 3 ログは通常の client → service → bootstrap と再適用でも削除・再作成せず、段階的な re-entry を保つ。
 ただし bootstrap 全体の除去、作成失敗、スタック削除後は Retain されたログ・テーブル・secret を先に確認し、必要な import 等を行う。同名リソースの自動取り込みや無条件の再作成は期待しない。
 
+extension の TLS 対応イメージが公開されたら、その digest を `extensionprops.json` の `image` に指定する。extension の適用と `client` の準備は、旧 Misskey イメージを参照する [PR #11](https://github.com/mi-24v/miwkey-aws/pull/11) のコードで、上の段階ごとに行う。
+
 (3) の破壊的な切り替え前に、強制更新を 1 回（`{"mode":"scheduled","force":true}`）と有効な旧版への rollback を演習する。
 その後、新 Misskey イメージの実際の NotificationService を本番 DB の移行を伴わずに隔離検証し、snapshot / dump の復元を確認して移行・import 方針を確保する。
+extension のタスク定義と stage が安定したら、同じ `extensionprops.json` で本体イメージ更新を取り込む。適用前の Change Set で、変更が Misskey のイメージ参照、タスク定義の更新に伴う Misskey サービスの更新、EC2 ホスト IAM の `ecs:Poll` 権限に限られることを確認する。本体と migration のイメージは同時に変わり、更新後のタスクは本体の起動前に DB マイグレーションを実行する。この切り替えの実環境での適用は未実施。
 切り替え後のテスト通知による end-to-end 確認と import の ID 突き合わせは別に行う。
 
 ## 3. 更新の停止・排出と監視再開
