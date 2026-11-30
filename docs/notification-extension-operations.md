@@ -35,10 +35,10 @@
 
 extension の TLS 対応イメージが公開されたら、その digest を `extensionprops.json` の `image` に指定する。本体イメージを切り替える前の初回導入では、旧イメージを参照するコミット `ac6654b8` で、上の段階ごとに extension を適用し `client` を準備する。 [先行適用のコミット](https://github.com/mi-24v/miwkey-aws/commit/ac6654b8c12e650f94067d211da5809a962557e5)
 
-`service` 以降へ進む前に、EC2 インスタンスロールの実効権限を確認する。IAM のポリシー評価では `ecs:cluster` のコンテキスト値を指定せず、対象クラスターの `task-set` ARN に対する `ecs:Poll` が許可されることを確かめる。先行するコミットが生成する許可はクラスター条件付きなので、既存の付与が CloudFormation 更新後も有効であることを確認する。スタック管理下のポリシーを直接編集した付与は更新で失われる場合がある。実効権限が不足する場合は先行適用を保留する。本体イメージ更新とともに追加する無条件の `ecs:Poll`（`Resource: "*"`）は、EC2 インスタンスロールに対してクラスターを限定せずに許可する。 [AWS の Service Connect 要件](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-connect-concepts-deploy.html)
+`service` 以降へ進む前に、このスタックが作る EC2 インスタンスロールの実効権限を確認する。IAM のポリシー評価では `ecs:cluster` のコンテキスト値を指定せず、対象クラスターの `task-set` ARN に対する `ecs:Poll` が許可されることを確かめる。先行するコミットが生成する許可はクラスター条件付きである。移行期間は、このスタックの管理外のポリシーによる有効な付与が必要である。スタック管理下のポリシーを直接編集した付与は、更新や rollback で失われる場合がある。管理外のポリシーによる付与を確認できない場合は先行適用を保留する。本体イメージ更新とともに追加する無条件の `ecs:Poll`（`Resource: "*"`）は、EC2 インスタンスロールに対してクラスターを限定せずに許可する。 [AWS の Service Connect 要件](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-connect-concepts-deploy.html)
 
 (3) の破壊的な切り替え前に、強制更新を 1 回（`{"mode":"scheduled","force":true}`）と有効な旧版への rollback を演習する。
-その後、新 Misskey イメージの実際の NotificationService を本番 DB の移行を伴わずに隔離検証し、snapshot / dump の復元を確認して移行・import 方針を確保する。新イメージの実行ユーザー `misskey` で、EFS の設定ファイルと CA バンドルを読めることも確認する。
+その後、新 Misskey イメージの実際の NotificationService を本番 DB の移行を伴わずに隔離検証し、snapshot / dump の復元を確認して移行・import 方針を確保する。新イメージの実行ユーザー `misskey` が EFS の設定ファイルと CA バンドルを読めることを確認する。読み取りを確認できない場合は、本体の切り替えを保留する。
 extension のタスク定義と stage が安定したら、同じ `extensionprops.json` で本体イメージ更新を取り込む。適用前の Change Set で、変更が Misskey のイメージ参照、タスク定義の更新に伴う Misskey サービスの更新、EC2 ホスト IAM の `ecs:Poll` 権限に限られることを確認する。本体と migration のイメージは同時に変わり、更新後のタスクは本体の起動前に DB マイグレーションを実行する。この切り替えの実環境での適用は未実施。
 本体切り替え後の stage の再適用には、切り替え後のコードと本体 digest を使う。切り替え後のテスト通知による end-to-end 確認と import の ID 突き合わせは別に行う。
 
@@ -105,7 +105,7 @@ reconcile は証明書を発行せず、証拠がそろえば完了記録、そ�
 通常更新の失敗は以前の COMPLETED revision があれば circuit breaker の対象となる。初回作成には戻り先がないため CloudFormation rollback で作成を取り消す。
 (2) の取り消しでは Misskey の client 設定を外して再デプロイするが、テーブルと secret は残す。
 (1) の AMI 復帰もローリングとし、保守終了済み AL2 を恒久的な戻り先にしない。
-(3) の破壊的 DB 移行後は image を戻すだけでは復旧できないため、snapshot 復元手順を事前に用意する。
+(3) の適用前に書き込みを停止し、直前に RDS の snapshot を取得する。その識別子と適用済みの最新 migration を記録する。新タスクが DB マイグレーションを実行した後に CloudFormation が rollback した場合や手動で差分を戻した場合は、書き込み停止を維持する。旧イメージと移行後の DB の互換性を事前に確認できていない場合は、承認済みの復元手順に従って切り替え前の snapshot から復旧する。rollback 後は、`ecs:cluster` のコンテキスト値を指定せずに対象 `task-set` ARN に対する `ecs:Poll` を再評価する。実効権限が不足する場合は再開を保留する。
 
 JWT 更新は別操作で、書き込み・読み出しを計画停止 → secret 更新 → 両サービスを片方ずつ更新 → 全タスクと認証を確認 → 再開とする。
 rollback も両側を同じ旧値 / 固定 version に戻す。初回実施前に停止の実現方法と許容時間を決める。
