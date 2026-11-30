@@ -96,6 +96,18 @@ describe.each([appContext['@aws-cdk/aws-iam:minimizePolicies'], false])(
           policy.Properties.PolicyDocument.Statement.some((statement: any) => [statement.Action].flat().includes('ecs:Poll')));
         expect(pollPolicies).toHaveLength(1);
         expect(pollPolicies[0].Properties.Roles).toEqual([{Ref: host.roleId}]);
+
+        const enabledRoles = Object.entries(enabled.findResources('AWS::IAM::Role'));
+        const disabledRoles = disabled.findResources('AWS::IAM::Role');
+        const additionalPolicies = [
+          ...Object.values(enabled.findResources('AWS::IAM::ManagedPolicy')).map(policy => policy.Properties),
+          ...enabledRoles.flatMap(([, role]) => role.Properties.Policies ?? []),
+        ];
+        expect(individualActions(additionalPolicies.flatMap(policy => policy.PolicyDocument.Statement)))
+          .not.toContainEqual(expect.objectContaining({Action: 'ecs:Poll'}));
+        for (const [id, role] of enabledRoles) {
+          expect(role.Properties.ManagedPolicyArns ?? []).toEqual(disabledRoles[id]?.Properties.ManagedPolicyArns ?? []);
+        }
       },
     );
   },
