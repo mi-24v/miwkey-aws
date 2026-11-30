@@ -34,6 +34,7 @@
 ただし bootstrap 全体の除去、作成失敗、スタック削除後は Retain されたログ・テーブル・secret を先に確認し、必要な import 等を行う。同名リソースの自動取り込みや無条件の再作成は期待しない。
 
 extension の TLS 対応イメージが公開されたら、その digest を `extensionprops.json` の `image` に指定する。extension の適用と `client` の準備は、旧 Misskey イメージを参照する [PR #11](https://github.com/mi-24v/miwkey-aws/pull/11) のコードで、上の段階ごとに行う。
+先行適用の前提として、対象の EC2 ホストが Service Connect の `task-set` に対する `ecs:Poll` 権限をすでに持つことを確認する。PR #11 の synth ではクラスター条件付きの許可だけがあり、対象環境に必要な権限がなければ先行適用はできない。 [AWS の Service Connect 要件](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-connect-concepts-deploy.html)
 
 (3) の破壊的な切り替え前に、強制更新を 1 回（`{"mode":"scheduled","force":true}`）と有効な旧版への rollback を演習する。
 その後、新 Misskey イメージの実際の NotificationService を本番 DB の移行を伴わずに隔離検証し、snapshot / dump の復元を確認して移行・import 方針を確保する。
