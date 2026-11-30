@@ -33,13 +33,14 @@
 この 3 ログは通常の client → service → bootstrap と再適用でも削除・再作成せず、段階的な re-entry を保つ。
 ただし bootstrap 全体の除去、作成失敗、スタック削除後は Retain されたログ・テーブル・secret を先に確認し、必要な import 等を行う。同名リソースの自動取り込みや無条件の再作成は期待しない。
 
-extension の TLS 対応イメージが公開されたら、その digest を `extensionprops.json` の `image` に指定する。extension の適用と `client` の準備は、旧 Misskey イメージを参照する [PR #11](https://github.com/mi-24v/miwkey-aws/pull/11) のコードで、上の段階ごとに行う。
-先行適用の前提として、対象の EC2 ホストが Service Connect の `task-set` に対する `ecs:Poll` 権限をすでに持つことを確認する。PR #11 の synth ではクラスター条件付きの許可だけがあり、対象環境に必要な権限がなければ先行適用はできない。 [AWS の Service Connect 要件](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-connect-concepts-deploy.html)
+extension の TLS 対応イメージが公開されたら、その digest を `extensionprops.json` の `image` に指定する。本体イメージを切り替える前の初回導入では、旧イメージを参照するコミット `ac6654b8` で、上の段階ごとに extension を適用し `client` を準備する。 [先行適用のコミット](https://github.com/mi-24v/miwkey-aws/commit/ac6654b8c12e650f94067d211da5809a962557e5)
+
+`service` 以降へ進む前に、EC2 インスタンスロールの実効権限を確認する。IAM のポリシー評価では `ecs:cluster` のコンテキスト値を指定せず、対象クラスターの `task-set` ARN に対する `ecs:Poll` が許可されることを確かめる。先行するコミットが生成する許可はクラスター条件付きなので、既存の付与が CloudFormation 更新後も有効であることを確認する。スタック管理下のポリシーを直接編集した付与は更新で失われる場合がある。実効権限が不足する場合は先行適用を保留する。本体イメージ更新とともに追加する無条件の `ecs:Poll`（`Resource: "*"`）は、EC2 インスタンスロールに対してクラスターを限定せずに許可する。 [AWS の Service Connect 要件](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/service-connect-concepts-deploy.html)
 
 (3) の破壊的な切り替え前に、強制更新を 1 回（`{"mode":"scheduled","force":true}`）と有効な旧版への rollback を演習する。
-その後、新 Misskey イメージの実際の NotificationService を本番 DB の移行を伴わずに隔離検証し、snapshot / dump の復元を確認して移行・import 方針を確保する。
+その後、新 Misskey イメージの実際の NotificationService を本番 DB の移行を伴わずに隔離検証し、snapshot / dump の復元を確認して移行・import 方針を確保する。新イメージの実行ユーザー `misskey` で、EFS の設定ファイルと CA バンドルを読めることも確認する。
 extension のタスク定義と stage が安定したら、同じ `extensionprops.json` で本体イメージ更新を取り込む。適用前の Change Set で、変更が Misskey のイメージ参照、タスク定義の更新に伴う Misskey サービスの更新、EC2 ホスト IAM の `ecs:Poll` 権限に限られることを確認する。本体と migration のイメージは同時に変わり、更新後のタスクは本体の起動前に DB マイグレーションを実行する。この切り替えの実環境での適用は未実施。
-切り替え後のテスト通知による end-to-end 確認と import の ID 突き合わせは別に行う。
+本体切り替え後の stage の再適用には、切り替え後のコードと本体 digest を使う。切り替え後のテスト通知による end-to-end 確認と import の ID 突き合わせは別に行う。
 
 ## 3. 更新の停止・排出と監視再開
 
