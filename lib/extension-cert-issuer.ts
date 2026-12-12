@@ -71,7 +71,7 @@ export class ExtensionCertIssuer extends Construct {
         new scheduler.CfnSchedule(this, 'Daily', {
             flexibleTimeWindow: {mode: 'OFF'}, scheduleExpression: 'rate(1 day)',
             state: config.stage === 'scheduled' ? 'ENABLED' : 'DISABLED',
-            startDate: config.stage === 'scheduled' ? config.monitoringStart : undefined,
+            startDate: config.stage === 'scheduled' && config.monitoringStart ? new Date(config.monitoringStart).toISOString() : undefined,
             target: {arn: this.fn.functionArn, roleArn: scheduleRole.roleArn, input: JSON.stringify({mode: 'scheduled'}),
                 retryPolicy: {maximumRetryAttempts: 0, maximumEventAgeInSeconds: 60}},
         });
