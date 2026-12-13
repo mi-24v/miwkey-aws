@@ -3,15 +3,14 @@ import {ContainerDefinitionOptions, ContainerImage, LogDriver, MountPoint} from 
 import {RetentionDays} from "aws-cdk-lib/aws-logs";
 
 
-const imageTag = "4d04a48b-arm64"
-const imageRepoUrl = "docker.io/miwpayou0808/misskey"
+const misskeyImage = "ghcr.io/mi-24v/misskey@sha256:cb63ef140ffca4529b56063b79b3dcd7e9dfb53909c2f8409a611edf513a761e"
 const environmentVariables = {
     NODE_EXTRA_CA_CERTS: "/misskey/.config/ap-northeast-1-bundle.pem"
 }
 
 export function miwkeyMainTaskDefinition(): ApplicationLoadBalancedTaskImageOptions {
     return {
-        image: ContainerImage.fromRegistry(`${imageRepoUrl}:${imageTag}`),
+        image: ContainerImage.fromRegistry(misskeyImage),
         command: ["npm", "run", "start"],
         containerPort: 8080,
         enableLogging: true,
@@ -25,7 +24,7 @@ export function miwkeyMainTaskDefinition(): ApplicationLoadBalancedTaskImageOpti
 
 export function miwkeyMigrationTaskDefinition(): ContainerDefinitionOptions {
     return {
-        image: ContainerImage.fromRegistry(`${imageRepoUrl}:${imageTag}`),
+        image: ContainerImage.fromRegistry(misskeyImage),
         command: ["npm", "run", "migrate"],
         environment: environmentVariables,
         essential: false,
