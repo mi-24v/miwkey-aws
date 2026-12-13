@@ -2,7 +2,7 @@
 
 - 判断日: ASG 安定化は 2026-07-22、通知 extension 用のホスト・容量方針は承認済みの [通知連携設計](specs/notification-extension-aws-integration-design.md) に従う。
 - 対象: Misskey ECS on EC2 の配置、Spot 容量、Launch Template への移行と AL2023 ARM ホスト更新。
-- 状態: 実装レビューは承認済み。通知連携用 AL2023 構成の AWS 実環境検証・デプロイは未実施。
+- 状態: 実装レビューは承認済み。通知連携用の AL2023 ARM ホスト構成は本番へ適用済み。確認結果は [運用手順書の本番適用記録](notification-extension-operations.md#9-本番適用の記録) を参照。
 
 ## 配置と置換余力
 

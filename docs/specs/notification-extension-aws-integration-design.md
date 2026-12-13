@@ -2,7 +2,7 @@
 
 - 設計日: 2026-07-22。TLS 方式の判断: 2026-09-26〜28。文書整理: 2026-10-17。
 - 対象: `miwkey-aws`、`miwkey-extension`、Misskey fork、`miwkey-notification-importer` の通知連携。
-- 状態: 承認済み実装の構成・契約を記す。実装レビューの承認と本番検証の完了は別に扱う。AWS 上の統合検証は未実施。
+- 状態: 承認済みの構成と要件を記載。通知連携は本番へ導入済み。実環境で確認した範囲と未確認事項は [運用手順書の本番適用記録](../notification-extension-operations.md#9-本番適用の記録) を参照。
 
 適用・復旧・切り替え前の確認は [運用文書](../notification-extension-operations.md) に置く。
 ASG とホスト更新の現行制約は [ASG・ホスト文書](../asg-stabilization.md) に置く。
