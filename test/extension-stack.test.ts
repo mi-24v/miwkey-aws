@@ -196,7 +196,7 @@ test('heartbeat monitoring has a real startup grace, two missing intervals and n
   expect(alarm.Properties.Metrics).toEqual(expect.arrayContaining([expect.objectContaining({
     Expression: 'IF(EPOCH(TIME_SERIES(0)) < 1792368000, 1, FILL(heartbeat, 0))',
   })]));
-  t.hasResourceProperties('AWS::Scheduler::Schedule', {StartDate: '2026-10-17T00:00:00Z'});
+  t.hasResourceProperties('AWS::Scheduler::Schedule', {StartDate: '2026-10-17T00:00:00.000Z'});
   t.hasResourceProperties('AWS::CloudWatch::Alarm', {MetricName: 'ApplyDelayDays', Threshold: 2, ComparisonOperator: 'GreaterThanOrEqualToThreshold'});
 });
 
